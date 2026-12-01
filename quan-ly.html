@@ -61,7 +61,8 @@ td .e{font-weight:600;word-break:break-all}td .n{color:var(--muted);font-size:.8
 <div class="row" style="margin:0"><button class="btn ghost sm" id="pgReload">↻ Tải lại</button></div></div>
 <p style="font-size:.9rem;color:var(--muted);margin:6px 0 0">Ngày “đạt” = học sinh làm xong <b>Học 10 phút</b> hoặc từ 10 câu trở lên. Số liệu gửi lên khi học sinh mở trang có mạng.</p>
 <div id="pgLazy" style="margin-top:12px"></div>
-<div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>Học sinh</th><th>Lần gần nhất</th><th>🔥</th><th>Tuần này</th><th>Câu sai còn</th><th>Dạng yếu nhất</th></tr></thead><tbody id="pgT"><tr><td colspan="6">Đang tải…</td></tr></tbody></table></div></div>
+<div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>Học sinh</th><th>Lần gần nhất</th><th>🔥</th><th>Tuần này</th><th>Câu sai còn</th><th>Dạng yếu nhất</th><th>⚡ Sprint</th><th>✒️ Bài viết</th></tr></thead><tbody id="pgT"><tr><td colspan="8">Đang tải…</td></tr></tbody></table></div>
+<div id="pgW" style="margin-top:16px"></div></div>
 <div class="card"><h2>🔑 Cài đặt khóa học</h2>
 <div class="tip">Học viên chỉ cần: mở link khóa học → bấm <b>Đăng nhập bằng Google</b> → chọn đúng Gmail đã gửi cô. Muốn chặn em nào, bấm <b>Khóa</b> (lần mở trang tiếp theo em đó sẽ không vào được, chậm nhất sau 20 phút).</div>
 <p id="keyState" style="font-size:.9rem;color:var(--muted)"></p>
@@ -118,7 +119,7 @@ $("q").oninput=render;
 const TEAMS=["","1","2","3","4"];
 const wkId=()=>{const x=new Date();const w=(x.getDay()+6)%7;x.setDate(x.getDate()-w);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
 async function loadProgress(){
-  const T=$("pgT");T.innerHTML='<tr><td colspan="6">Đang tải…</td></tr>';
+  const T=$("pgT");T.innerHTML='<tr><td colspan="8">Đang tải…</td></tr>';
   let P={},R={};
   try{(await getDocs(collection(db,"bp11_progress"))).docs.forEach(d=>P[d.id]=d.data());}catch(e){T.innerHTML='<tr><td colspan="6">Chưa đọc được tiến độ (kiểm tra Firestore Rules cho bp11_progress).</td></tr>';return;}
   try{(await getDocs(collection(db,"bp11_report"))).docs.forEach(d=>R[d.id]=d.data());}catch(e){}
@@ -135,7 +136,10 @@ async function loadProgress(){
    <div style="padding:10px 14px;border-radius:12px;background:#FFF6E0"><b>⚠️ Tuần này chưa đủ 3 ngày (${low.length}):</b> ${low.map(x=>esc(x.r.name)+" ("+x.wd+")").join(", ")||"–"}</div></div>`;
   if(idle.length)$("pgCopy").onclick=async()=>{try{await navigator.clipboard.writeText(msgTxt);msg("pgCm","Đã copy – dán vào nhóm Zalo lớp.",true);}catch(e){msg("pgCm","Không copy được: "+msgTxt);}};
   const ago=ms=>{if(!ms)return "chưa mở";const d=Math.floor((now-ms)/864e5);return d<=0?"hôm nay":d===1?"hôm qua":d+" ngày trước";};
-  T.innerHTML=list.length?list.map(x=>`<tr style="${x.idle?"background:#FDF3F3":""}"><td><div class="e">${esc(x.r.name)}</div><div class="n">${esc(x.r.id)}</div></td><td>${ago(x.last)}</td><td>${x.p.streak||0}</td><td><b>${x.wd}</b> ngày · ${x.wq} câu</td><td>${x.rp.errs??"–"}</td><td>${x.dg?esc(x.dg.k)+" "+Math.round(x.dg.p*100)+"%":"–"}</td></tr>`).join(""):'<tr><td colspan="6">Chưa có học sinh.</td></tr>';
+  T.innerHTML=list.length?list.map(x=>`<tr style="${x.idle?"background:#FDF3F3":""}"><td><div class="e">${esc(x.r.name)}</div><div class="n">${esc(x.r.id)}</div></td><td>${ago(x.last)}</td><td>${x.p.streak||0}</td><td><b>${x.wd}</b> ngày · ${x.wq} câu</td><td>${x.rp.errs??"–"}</td><td>${x.dg?esc(x.dg.k)+" "+Math.round(x.dg.p*100)+"%":"–"}</td><td>${x.p.sprint&&x.p.sprint.wk===wk?x.p.sprint.best:"–"}</td><td>${Object.keys(x.rp.writing||{}).length?Object.keys(x.rp.writing).map(u=>"U"+u).join(", "):"–"}</td></tr>`).join(""):'<tr><td colspan="8">Chưa có học sinh.</td></tr>';
+  const WL=[];list.forEach(x=>Object.entries(x.rp.writing||{}).forEach(([u,w])=>WL.push({n:x.r.name,id:x.r.id,u:+u,w})));WL.sort((a,b)=>(b.w.done||0)-(a.w.done||0));
+  const RBN=["Nội dung","Bố cục","Từ vựng","Ngữ pháp"];
+  $("pgW").innerHTML=`<h3 style="margin:0 0 8px">✒️ Bài viết học sinh đã nộp (${WL.length})</h3>`+(WL.length?WL.map(x=>`<details style="border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0"><summary style="cursor:pointer"><b>${esc(x.n)}</b> · Unit ${x.u} · ${x.w.words||0} từ · ${x.w.done?new Date(x.w.done).toLocaleDateString("vi-VN"):""} · tự chấm: ${(x.w.self||[]).map((v,i)=>v?"✓"+RBN[i]:"").filter(Boolean).join(" ")||"–"}</summary><div style="white-space:pre-wrap;margin-top:8px;line-height:1.6">${esc(x.w.text||"")}</div></details>`).join(""):'<p style="color:var(--muted)">Chưa có bài viết nào.</p>');
 }
 $("pgReload").onclick=loadProgress;
 
