@@ -163,7 +163,7 @@ async function check(){
     }catch(e){console.warn("bp11 merge",e&&e.message);}finally{busy=false;}
   }
   /* 4) Ân xá 14/12/2026: nối lại chuỗi cho HS bị mất do lỗi đồng bộ (email đã băm, áp dụng 1 lần, hạn 20/12) */
-  var REST={"232d84d19bc5c32b3df2c16b67fb7e127f6a13696bee85b9a1dc86716d59ef7c":"2026-11-25","542b4c2527f63c4b9a39349486fc9983a58262a6d0739c0922a7c47521618d44":"2026-11-25","85646863e28682db8d2675248788d1ef600eac76cdd706d1f2dc1cbccff1be0c":"2026-12-01"};
+  var REST={"232d84d19bc5c32b3df2c16b67fb7e127f6a13696bee85b9a1dc86716d59ef7c":"2026-11-25","542b4c2527f63c4b9a39349486fc9983a58262a6d0739c0922a7c47521618d44":"2026-11-25","6529b007bf60fc351bdf3f54d8b877783b70aaf571a23f46217da32d41898499":"2026-11-24","83186655416d34810869df5e49febea56c917856df7df92032758f1d6fc08022":"2026-11-25","85646863e28682db8d2675248788d1ef600eac76cdd706d1f2dc1cbccff1be0c":"2026-12-01","b79eca4d120f618fa20b9e54482b6bfd8a8df78a86e7f9ae2f4deae8860fc0bc":"2026-11-25","dc06190075647bd00ce91b308e7f020839a84c2db71891a0e6bccfe276352c95":"2026-12-05","ee6f94ea056772b1d3773d7a8c928da6fee2af9da64197d432ea1c9bd84d1bf6":"2026-11-26"};
   async function restore(){try{var em=String(window.BP_EMAIL||"").toLowerCase();if(!em||!crypto.subtle||!window.bpDkey)return false;
     var L=local();if(L.rest1)return false;
     var b=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(em))),hx="";for(var i=0;i<b.length;i++)hx+=(b[i]<16?"0":"")+b[i].toString(16);
