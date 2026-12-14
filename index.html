@@ -162,7 +162,15 @@ async function check(){
       if(sig(m)!==sig(cloud)&&window.bpSyncNow){setTimeout(function(){try{window.bpSyncNow();}catch(e){}},300);}
     }catch(e){console.warn("bp11 merge",e&&e.message);}finally{busy=false;}
   }
-  sync(true);
+  /* 4) Ân xá 14/12/2026: nối lại chuỗi cho HS bị mất do lỗi đồng bộ (email đã băm, áp dụng 1 lần, hạn 20/12) */
+  var REST={"232d84d19bc5c32b3df2c16b67fb7e127f6a13696bee85b9a1dc86716d59ef7c":"2026-11-25","542b4c2527f63c4b9a39349486fc9983a58262a6d0739c0922a7c47521618d44":"2026-11-25","85646863e28682db8d2675248788d1ef600eac76cdd706d1f2dc1cbccff1be0c":"2026-12-01"};
+  async function restore(){try{var em=String(window.BP_EMAIL||"").toLowerCase();if(!em||!crypto.subtle||!window.bpDkey)return false;
+    var L=local();if(L.rest1)return false;
+    var b=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(em))),hx="";for(var i=0;i<b.length;i++)hx+=(b[i]<16?"0":"")+b[i].toString(16);
+    var from=REST[hx];if(!from)return false;var y=new Date();y.setDate(y.getDate()-1);var to=window.bpDkey(y);if(to>"2026-12-20")to="2026-12-20";
+    var d=new Date(from+"T00:00:00");L.days=obj(L.days);while(window.bpDkey(d)<=to){var k=window.bpDkey(d);L.days[k]=Math.max(+L.days[k]||0,10);d.setDate(d.getDate()+1);}
+    L.rest1=1;L._t=Date.now();localStorage.setItem(KEY,JSON.stringify(L));return true;}catch(e){return false;}}
+  restore().then(function(ch){return sync(true).then(function(){if(ch){if(orig)orig(local());setTimeout(function(){try{window.bpSyncNow&&window.bpSyncNow();}catch(e){}},500);}});});
   document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")sync(false);});
   /* 3) Nhắc rõ điều kiện giữ chuỗi trên trang Hôm nay */
   function hint(){var st=document.querySelector(".dl-stats");if(!st||document.getElementById("dlKeep")||!window.bpDkey)return;
