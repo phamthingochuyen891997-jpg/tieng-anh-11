@@ -38,7 +38,7 @@ async function open(key,name,email){
   const html=await dec(key,document.getElementById("bp-data").textContent.trim());
   const badge=`<style>.bp-wm{position:fixed;left:8px;bottom:6px;z-index:99999;pointer-events:none;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:10px/1.3 system-ui,sans-serif;color:#6F6D88;background:rgba(247,246,251,.85);border:1px solid #E7E5F2;border-radius:999px;padding:2px 8px;opacity:.75}@media (max-width:820px){.bp-wm{left:auto;right:8px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:58vw;font-size:9px;opacity:.5}}</style><div class="bp-wm" aria-hidden="true">© Ms. Ngọc Huyền · cấp cho ${esc(name)} · ${esc(email)}</div><div style="text-align:center;font:12px/1.5 system-ui,sans-serif;color:#6F6D88;padding:14px 10px 30px">Tài khoản: <b>${esc(email)}</b> · <a href="?dangxuat=1" style="color:#5459A8">Đăng xuất</a></div>`;
   const inj="<script>window.BP_EMAIL="+JSON.stringify(String(email||"").toLowerCase())+"<\/script>";
-  document.open(); document.write(html.replace(/<head>/i,"<head>"+inj).replace(/<\/body>/i,badge+"</body>")); document.close();
+  var fx=document.getElementById("bpfix");var fix=fx?"<script>"+fx.textContent+"<\/script>":""; document.open(); document.write(html.replace(/<head>/i,"<head>"+inj).replace(/<\/body>/i,badge+fix+"</body>")); document.close();
 }
 const G_ICON='<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.5z"/></svg>';
 const box=()=>document.getElementById("box");
@@ -123,6 +123,56 @@ async function check(){
     await auth.authStateReady(); if(auth.currentUser) await check(); else loginView();
   }catch(e){ loginView(errMsg(e)+' <a href="" onclick="location.reload();return false" style="font-weight:700">↻ Tải lại trang</a>'); }
 })();
+})();
+</script>
+<script id="bpfix" type="text/plain">/* Sửa mất chuỗi: gộp tiến độ giữa các máy/trình duyệt thay vì ghi đè (14/12/2026) */
+(function(){
+  if(window.__bpMerge)return;window.__bpMerge=1;
+  var KEY=window.bpKey;if(!KEY)return;
+  function obj(x){return x&&typeof x==="object"&&!Array.isArray(x)?x:{};}
+  function mergeState(a,b){ /* a: một bản, b: bản còn lại → hợp nhất, không làm mất ngày học */
+    a=obj(a);b=obj(b);var ta=a._t||0,tb=b._t||0,N=ta>=tb?a:b,O=N===a?b:a,R={};
+    Object.keys(O).forEach(function(k){R[k]=O[k];});Object.keys(N).forEach(function(k){R[k]=N[k];});
+    var D={};[O.days,N.days].forEach(function(m){m=obj(m);Object.keys(m).forEach(function(k){D[k]=Math.max(D[k]||0,+m[k]||0);});});R.days=D;
+    ["h10","known","tasks","vuot"].forEach(function(f){var M={};[O[f],N[f]].forEach(function(m){m=obj(m);Object.keys(m).forEach(function(k){if(m[k]||!(k in M))M[k]=m[k]||M[k];});});R[f]=M;});
+    var SC={};[O.scores,N.scores].forEach(function(m){m=obj(m);Object.keys(m).forEach(function(k){var v=obj(m[k]),c=SC[k];if(!c){SC[k]=v;return;}var nv=(v.t||0)>=(c.t||0)?v:c;nv=Object.assign({},nv);nv.best=Math.max(+v.best||0,+c.best||0,+v.last||0,+c.last||0);SC[k]=nv;});});R.scores=SC;
+    var W={};[O.writing,N.writing].forEach(function(m){m=obj(m);Object.keys(m).forEach(function(k){var v=obj(m[k]),c=W[k];if(!c||(v.done&&!c.done)||((!!v.done===!!c.done)&&(v.t||0)>(c.t||0)))W[k]=v;});});R.writing=W;
+    var sa=obj(O.sprint),sb=obj(N.sprint);if(sa.wk||sb.wk){R.sprint=sa.wk===sb.wk?Object.assign({},sb,{best:Math.max(sa.best||0,sb.best||0),n:Math.max(sa.n||0,sb.n||0)}):(sa.wk>(sb.wk||"")?sa:sb);}
+    R._t=Math.max(ta,tb);return R;}
+  window.bpMergeState=mergeState;
+  function local(){try{return JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){return {};}}
+  function sig(s){s=obj(s);return JSON.stringify([s.days,s.h10,Object.keys(obj(s.scores)).length,Object.keys(obj(s.writing)).length,obj(s.known)&&Object.keys(s.known).length]);}
+  /* 1) Khi app nhận bản trên mây: gộp với bản trên máy thay vì thay thế */
+  var orig=window.bpApplyCloud;
+  if(orig)window.bpApplyCloud=function(o){var m=mergeState(local(),o);m._t=Date.now();orig(m);};
+  /* 2) Tự lấy bản trên mây (kể cả khi bản trên máy mới hơn) và gộp vào, rồi để app đẩy bản đã gộp lên */
+  var G="https://www.gstatic.com/firebasejs/10.12.2/",busy=false;
+  async function sync(rerender){
+    if(busy)return;busy=true;
+    try{
+      var r=await Promise.all([import(G+"firebase-app.js"),import(G+"firebase-auth.js"),import(G+"firebase-firestore.js")]);
+      var A=r[0],U=r[1],F=r[2];if(!A.getApps().length)return;var app=A.getApp(),auth=U.getAuth(app);await auth.authStateReady();var u=auth.currentUser;if(!u)return;
+      var db=F.getFirestore(app),email=u.email.toLowerCase(),cloud={},rep={};
+      try{var d=await F.getDoc(F.doc(db,"bp11_state",email));if(d.exists()&&d.data().s)cloud=JSON.parse(d.data().s);}catch(e){}
+      try{var p=await F.getDoc(F.doc(db,"bp11_report",email));if(p.exists())rep=p.data()||{};}catch(e){}
+      var L=local(),m=mergeState(L,cloud);
+      var rd=obj(rep.days);Object.keys(rd).forEach(function(k){m.days[k]=Math.max(m.days[k]||0,+rd[k]||0);}); /* khôi phục ngày từ báo cáo gửi cô */
+      if(sig(m)!==sig(L)){m._t=Date.now();localStorage.setItem(KEY,JSON.stringify(m));
+        if(rerender&&orig)orig(m);else if(window.bpState)window.bpState();}
+      if(sig(m)!==sig(cloud)&&window.bpSyncNow){setTimeout(function(){try{window.bpSyncNow();}catch(e){}},300);}
+    }catch(e){console.warn("bp11 merge",e&&e.message);}finally{busy=false;}
+  }
+  sync(true);
+  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")sync(false);});
+  /* 3) Nhắc rõ điều kiện giữ chuỗi trên trang Hôm nay */
+  function hint(){var st=document.querySelector(".dl-stats");if(!st||document.getElementById("dlKeep")||!window.bpDkey)return;
+    var S=window.bpState?window.bpState():{},k=window.bpDkey(),n=(obj(S.days)[k]||0),ok=n>=10||obj(S.h10)[k];
+    var el=document.createElement("div");el.id="dlKeep";el.className="card";
+    el.style.cssText="padding:12px 16px;margin:12px 0 0;display:flex;gap:10px;align-items:center;border:1px solid "+(ok?"var(--yel)":"var(--line)")+";background:"+(ok?"var(--yelbg)":"var(--card)");
+    el.innerHTML=ok?'<span style="font-size:1.4rem">🔥</span><span><b>Hôm nay em đã giữ chuỗi!</b><br><small style="color:var(--muted)">Đã làm '+n+' câu. Mai nhớ quay lại nhé.</small></span>'
+      :'<span style="font-size:1.4rem">⏳</span><span style="flex:1"><b>Còn '+(10-n)+' câu nữa để giữ chuỗi hôm nay</b><br><small style="color:var(--muted)">Mỗi ngày làm từ 10 câu hoặc xong “Học 10 phút” là giữ chuỗi. Mở app mà chưa làm bài thì chưa tính.</small></span><a class="btn pri" href="#hoc-10">Học 10 phút</a>';
+    st.after(el);}
+  new MutationObserver(hint).observe(document.body,{childList:true,subtree:true});hint();
 })();
 </script>
 </body></html>
